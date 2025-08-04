@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Origami: A Journey Through Culture | 折り紙：文化をめぐる旅</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Warm Neutrals) -->
+    <!-- Application Structure Plan: The SPA is designed as a single, thematic journey to guide users from basic concepts to deeper meanings, prioritizing usability and engagement. It starts with a simple "What is Origami?" section, moves to an interactive timeline to visualize its evolution, then presents an interactive gallery of key symbols. The structure is designed to be scannable and self-directed. The user flow encourages exploration by clicking on timeline eras and symbols to reveal more information, making learning active rather than passive. This design was chosen to transform the flat text of the source report into a memorable experience for tourists. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Historical evolution -> Goal: Make history digestible -> Viz/Method: Interactive horizontal bar chart (Chart.js) -> Interaction: Click an era to display its description -> Justification: Transforms a list of facts into a visual, explorable journey.
+        - Report Info: Meanings of famous folds -> Goal: Connect form and meaning -> Viz/Method: Interactive card gallery (HTML/CSS/JS) -> Interaction: Click a symbol to highlight it and show its story -> Justification: More engaging and visually appealing than plain text, encouraging user interaction.
+        - Report Info: All textual content -> Goal: Ensure copyright safety -> Viz/Method: All text is sourced exclusively from the copyright-safe document (`origami-guide-safe-v1`) -> Interaction: A language toggle switches between Japanese and English -> Justification: This provides a worry-free experience for the public-facing event while maintaining the app's core educational purpose.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #F5F5F4; /* stone-100 */
+            color: #1C1917; /* stone-900 */
+        }
+        .lang-btn.active {
+            background-color: #A78BFA; /* violet-400 */
+            color: white;
+            font-weight: 600;
+        }
+        .symbol-card.active {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            border-color: #A78BFA; /* violet-400 */
+        }
+        .content-fade {
+            transition: opacity 0.5s ease-in-out;
+        }
+        .hidden-content {
+            opacity: 0;
+        }
+        .visible-content {
+            opacity: 1;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px;
+            max-height: 40vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl">📜</span>
+                    <span class="ml-3 text-xl font-bold text-violet-600">ORIGAMI GUIDE</span>
+                </div>
+                <div class="flex items-center space-x-1 bg-stone-200 p-1 rounded-lg">
+                    <button id="lang-jp" class="lang-btn px-3 py-1 text-sm font-medium rounded-md transition-colors">日本語</button>
+                    <button id="lang-en" class="lang-btn px-3 py-1 text-sm font-medium rounded-md transition-colors">English</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero" class="text-center py-16 md:py-24 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight" data-lang-jp="ようこそ、折り紙の世界へ" data-lang-en="Welcome to the World of Origami"></h1>
+                <p class="mt-6 text-lg md:text-xl max-w-3xl mx-auto text-stone-600" data-lang-jp="一枚の紙から生まれる日本の伝統文化。その簡単な歴史と意味を、対話的に探ってみましょう。" data-lang-en="Discover the Japanese art of paper folding. Let's interactively explore its simple history and meanings."></p>
+            </div>
+        </section>
+
+        <section id="timeline-section" class="py-16 sm:py-24">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight" data-lang-jp="折り紙のあゆみ" data-lang-en="The Journey of Origami"></h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-stone-600" data-lang-jp="下のグラフの時代をタップして、折り紙がどのように発展してきたかを見てみましょう。" data-lang-en="Tap an era on the chart below to see how origami developed over time."></p>
+                </div>
+                <div class="mt-12">
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                    <div id="timeline-details" class="mt-8 bg-white p-6 rounded-lg shadow-sm min-h-[160px] content-fade max-w-3xl mx-auto">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="symbols" class="py-16 sm:py-24 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold tracking-tight" data-lang-jp="有名な３つの折り紙" data-lang-en="Three Famous Folds"></h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-stone-600" data-lang-jp="それぞれの形に込められた意味や物語があります。下のカードを選んでみてください。" data-lang-en="Each shape has a special meaning and story. Select a card below to learn more."></p>
+                </div>
+                <div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                    <div class="flex flex-col space-y-4">
+                        <div class="symbol-card cursor-pointer bg-white p-6 rounded-lg border-2 border-transparent transition-all duration-300" data-symbol="crane">
+                            <div class="flex items-center">
+                                <span class="text-5xl">🕊️</span>
+                                <h3 class="ml-4 text-2xl font-semibold" data-lang-jp="鶴 (Tsuru)" data-lang-en="The Crane"></h3>
+                            </div>
+                        </div>
+                        <div class="symbol-card cursor-pointer bg-white p-6 rounded-lg border-2 border-transparent transition-all duration-300" data-symbol="kabuto">
+                            <div class="flex items-center">
+                                <span class="text-5xl">🎏</span>
+                                <h3 class="ml-4 text-2xl font-semibold" data-lang-jp="兜 (Kabuto)" data-lang-en="Samurai Helmet"></h3>
+                            </div>
+                        </div>
+                        <div class="symbol-card cursor-pointer bg-white p-6 rounded-lg border-2 border-transparent transition-all duration-300" data-symbol="yakko">
+                            <div class="flex items-center">
+                                <span class="text-5xl">🙇</span>
+                                <h3 class="ml-4 text-2xl font-semibold" data-lang-jp="やっこさん (Yakko-san)" data-lang-en="The Servant"></h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-stone-50 p-8 rounded-lg shadow-inner min-h-[280px] content-fade" id="symbol-details">
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="peace-crane-story" class="py-16 sm:py-24">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl">
+                <div class="text-center">
+                     <h2 class="text-3xl font-bold tracking-tight" data-lang-jp="平和の鶴の物語" data-lang-en="The Story of the Peace Crane"></h2>
+                </div>
+                <div class="mt-8 bg-white p-8 rounded-lg shadow-sm">
+                    <p class="text-lg text-stone-700" data-lang-jp="折鶴が世界的な平和のシンボルになったのは、佐々木禎子さんという一人の少女の物語がきっかけです。彼女は広島で被爆し、生きたいという強い願いを込めて千羽以上の鶴を折り続けました。彼女の物語は世界中の人々の心を打ち、今日では、世界中の人々が平和への祈りを込めて折鶴を折り、広島の平和記念公園に送っています。" data-lang-en="The paper crane became a global symbol of peace because of a young girl named Sadako Sasaki. A victim of the atomic bomb in Hiroshima, she folded over a thousand paper cranes with a powerful wish to live. Her story touched people all over the world, and today, people from every country fold paper cranes and send them to Hiroshima's Peace Memorial Park as a prayer for world peace."></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-stone-800 text-white mt-16">
+        <div class="container mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center">
+            <p data-lang-jp="このガイドは、日本の文化・歴史として広く知られている情報をもとに作成されています。" data-lang-en="This guide was created with information widely known as part of Japanese culture."></p>
+            <p class="mt-2 text-sm text-stone-400" data-lang-jp="ご自由に共有してください。" data-lang-en="Please feel free to share."></p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const langData = {
+                jp: {
+                    timeline: {
+                        labels: ["昔の儀式", "江戸時代の遊び", "現代の象徴"],
+                        details: [
+                            {
+                                title: "昔の儀式での使われ方",
+                                text: "昔、紙はとても貴重なものでした。そのため、神様への捧げものや、お祝いの贈り物を飾る特別な飾りとして、儀式の中で大切に折られていました。"
+                            },
+                            {
+                                title: "江戸時代 (1603-1868) の遊びへ",
+                                text: "紙が多く作られるようになると、折り紙は庶民の楽しい「遊び」として広がりました。鶴や兜など、今でも有名な形の多くがこの時代に生まれました。"
+                            },
+                            {
+                                title: "現代の平和の象徴へ",
+                                text: "広島の佐々木禎子さんの物語をきっかけに、特に「折鶴」は、病気の回復や長寿だけでなく、世界平和を願う強いメッセージを持つようになりました。"
+                            }
+                        ]
+                    },
+                    symbols: {
+                        crane: {
+                            title: "鶴の意味：長寿と平和",
+                            text: "鶴は千年生きると言われ、健康で長生きできることの象徴です。また、千羽の鶴を折ると願いが叶うという伝説があり、今では世界平和のシンボルにもなっています。"
+                        },
+                        kabuto: {
+                            title: "兜の意味：強さと保護",
+                            text: "兜は武士が身を守るための道具でした。そこから、子どもが病気や事故から守られ、強く健康に育つことを願う象徴となり、5月5日の「こどもの日」に飾られます。"
+                        },
+                        yakko: {
+                            title: "やっこさんの意味：昔の日本の姿",
+                            text: "「やっこさん」は、江戸時代に武士に仕えていた人をモデルにしています。このシンプルな形は、昔の日本の人々の暮らしや文化を私たちに伝えてくれます。"
+                        }
+                    },
+                    initialSymbolText: "上のカードから一つ選んで、その意味を見てみましょう。"
+                },
+                en: {
+                    timeline: {
+                        labels: ["Ancient Rituals", "Edo Period Play", "Modern Symbol"],
+                        details: [
+                            {
+                                title: "Use in Ancient Rituals",
+                                text: "Long ago, paper was very precious in Japan. It was carefully folded for use in sacred rituals, as offerings to the gods, or as special decorations for celebratory gifts."
+                            },
+                            {
+                                title: "Play in the Edo Period (1603-1868)",
+                                text: "As paper became more common, origami spread among the general public as a form of fun and play. Many famous models, like the crane and helmet, were created during this time."
+                            },
+                            {
+                                title: "A Modern Symbol of Peace",
+                                text: "Through the story of Sadako Sasaki from Hiroshima, the paper crane in particular took on a powerful new meaning, representing not just long life, but a strong wish for world peace."
+                            }
+                        ]
+                    },
+                    symbols: {
+                        crane: {
+                            title: "Meaning of the Crane: Longevity & Peace",
+                            text: "The crane is said to live for 1,000 years and symbolizes a long, healthy life. There is a legend that folding 1,000 cranes grants a wish, and today it is also a global symbol of peace."
+                        },
+                        kabuto: {
+                            title: "Meaning of the Helmet: Strength & Protection",
+                            text: "The samurai helmet was armor used for protection. It has come to symbolize a wish for children to be protected from illness and harm, and to grow up strong and healthy. It's displayed on Children's Day (May 5th)."
+                        },
+                        yakko: {
+                            title: "Meaning of the Servant: A Glimpse of Old Japan",
+                            text: "The 'Yakko-san' figure is modeled after a type of servant to samurai in the Edo period. This simple shape tells us a little about the life and culture of people in old Japan."
+                        }
+                    },
+                    initialSymbolText: "Select a card above to see its meaning."
+                }
+            };
+
+            let currentLang = 'jp';
+
+            const langJpBtn = document.getElementById('lang-jp');
+            const langEnBtn = document.getElementById('lang-en');
+            const allTextElements = document.querySelectorAll('[data-lang-jp], [data-lang-en]');
+            
+            const timelineDetailsEl = document.getElementById('timeline-details');
+            const symbolDetailsEl = document.getElementById('symbol-details');
+            const symbolCards = document.querySelectorAll('.symbol-card');
+
+            function switchLanguage(newLang) {
+                if (currentLang === newLang) return;
+                currentLang = newLang;
+                
+                langJpBtn.classList.toggle('active', newLang === 'jp');
+                langEnBtn.classList.toggle('active', newLang === 'en');
+
+                allTextElements.forEach(el => {
+                    const key = `lang${newLang.charAt(0).toUpperCase() + newLang.slice(1)}`;
+                    if (el.dataset[key]) {
+                        el.innerText = el.dataset[key];
+                    }
+                });
+
+                updateTimelineChart();
+                updateTimelineDetails(0, true);
+                updateSymbolDetails(null, true);
+            }
+
+            function updateTimelineChart() {
+                const timelineData = langData[currentLang].timeline.labels;
+                timelineChart.data.labels = timelineData;
+                timelineChart.update();
+            }
+
+            function updateTimelineDetails(index, isLangSwitch = false) {
+                const detailData = langData[currentLang].timeline.details[index];
+                if (!isLangSwitch) {
+                    timelineDetailsEl.classList.remove('visible-content');
+                    timelineDetailsEl.classList.add('hidden-content');
+                }
+                
+                setTimeout(() => {
+                    timelineDetailsEl.innerHTML = `
+                        <h3 class="text-xl font-bold text-violet-700">${detailData.title}</h3>
+                        <p class="mt-2 text-stone-700">${detailData.text}</p>
+                    `;
+                    timelineDetailsEl.classList.remove('hidden-content');
+                    timelineDetailsEl.classList.add('visible-content');
+                }, isLangSwitch ? 0 : 250);
+            }
+
+            function updateSymbolDetails(symbolKey, isLangSwitch = false) {
+                const detailData = symbolKey ? langData[currentLang].symbols[symbolKey] : { title: '', text: langData[currentLang].initialSymbolText };
+                
+                if (!isLangSwitch) {
+                    symbolDetailsEl.classList.remove('visible-content');
+                    symbolDetailsEl.classList.add('hidden-content');
+                }
+
+                setTimeout(() => {
+                    symbolDetailsEl.innerHTML = `
+                        <h3 class="text-2xl font-bold text-violet-700">${detailData.title}</h3>
+                        <p class="mt-4 text-stone-700">${detailData.text}</p>
+                    `;
+                    symbolDetailsEl.classList.remove('hidden-content');
+                    symbolDetailsEl.classList.add('visible-content');
+                }, isLangSwitch ? 0 : 250);
+
+                symbolCards.forEach(card => {
+                    card.classList.toggle('active', card.dataset.symbol === symbolKey);
+                });
+            }
+
+            langJpBtn.addEventListener('click', () => switchLanguage('jp'));
+            langEnBtn.addEventListener('click', () => switchLanguage('en'));
+
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            const timelineChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: langData[currentLang].timeline.labels,
+                    datasets: [{
+                        label: 'Era',
+                        data: [1, 1, 1],
+                        backgroundColor: '#C4B5FD', // violet-300
+                        hoverBackgroundColor: '#8B5CF6', // violet-500
+                        borderRadius: 4,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.6,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false }
+                    },
+                    scales: {
+                        x: { display: false, max: 1.1 },
+                        y: {
+                            grid: { display: false, drawBorder: false },
+                            ticks: {
+                                font: { size: 14, weight: '600' },
+                                color: '#5B21B6' // violet-800
+                            }
+                        }
+                    },
+                    onClick: (e) => {
+                        const activePoints = timelineChart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                        if (activePoints.length) {
+                            updateTimelineDetails(activePoints[0].index);
+                        }
+                    },
+                    onHover: (event, chartElement) => {
+                        event.native.target.style.cursor = chartElement[0] ? 'pointer' : 'default';
+                    }
+                }
+            });
+
+            symbolCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const symbolKey = card.dataset.symbol;
+                    updateSymbolDetails(symbolKey);
+                });
+            });
+
+            // Initial setup
+            switchLanguage('jp');
+        });
+    </script>
+</body>
+</html>
